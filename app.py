@@ -13,12 +13,9 @@ PHONE_NUMBER = "+91YOUR_PHONE_NUMBER" # e.g. +919876543210
 CALLMEBOT_API_KEY = "YOUR_API_KEY"
 
 # --- 2. WEB SCRAPER (Bengaluru 22K Gold) ---
-@st.cache_data(ttl=3600) # Cache for 1 hour to prevent IP blocks
-def fetch_historical_gold_data():
-  @st.cache_data(ttl=3600) 
+@st.cache_data(ttl=3600) 
 def fetch_historical_gold_data():
     url = "https://www.goodreturns.in/gold-rates/bangalore.html"
-    # Added a standard Chrome User-Agent to bypass basic bot-blockers
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
     }
@@ -30,29 +27,23 @@ def fetch_historical_gold_data():
         dates = []
         prices = []
         
-        # Search all tables for historical data
         for table in soup.find_all('table'):
             text = table.get_text().lower()
-            # Look for tables containing both 'date' and either '22 carat' or '22k'
             if 'date' in text and ('22 carat' in text or '22k' in text):
                 rows = table.find_all('tr')
                 for row in rows:
                     cols = row.find_all(['td', 'th'])
                     if len(cols) >= 2:
                         date_str = cols[0].text.strip()
-                        # Strip currency symbols, commas, and whitespace
                         price_str = cols[1].text.strip().replace('₹', '').replace(',', '').strip()
                         
                         try:
-                            # GoodReturns dates format: "24 Aug 2026"
                             date_obj = datetime.datetime.strptime(date_str, "%d %b %Y")
                             dates.append(date_obj)
-                            prices.append(float(price_str) / 10) # Convert 10g price to 1g
+                            prices.append(float(price_str) / 10) 
                         except ValueError:
-                            # If date parsing fails (e.g., header row), skip it safely
                             continue
                 
-                # Stop looking once we've found and parsed the correct table
                 if len(dates) > 0:
                     break
                     
@@ -60,7 +51,6 @@ def fetch_historical_gold_data():
         return df.sort_values(by='ds')
         
     except Exception as e:
-        # In case of network errors or missing elements
         st.error(f"Scraper Error: {e}")
         return pd.DataFrame()
         
